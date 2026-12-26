@@ -34,7 +34,7 @@ final ThemeData lightTheme = ThemeData(
     elevation: 0,
     centerTitle: true,
   ),
-  cardTheme: const CardTheme(
+  cardTheme: const CardThemeData(
     color: AppColor.secondary,
     elevation: 0,
   ),
