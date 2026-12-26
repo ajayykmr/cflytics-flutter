@@ -12,6 +12,7 @@ import 'package:cflytics/models/user_friends_list.dart';
 import 'package:cflytics/models/user_rating_history.dart';
 import 'package:cflytics/models/users_info.dart';
 import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -179,26 +180,33 @@ Future<List<User>?> getLeaderBoard(GetLeaderBoardRef ref) async {
   return null;
 }
 
+// Codeforces rejects this request with a 400 if it has any parameter other than
+// contestId, so the app downloads the full standings once and picks rows from them.
 @riverpod
-//returns Contest, list of Problems and list of RanklistRow
-//https://codeforces.com/api/contest.standings?contestId=566&asManager=false&from=1&count=5&showUnofficial=true
-Future<ContestStandings?> getContestStandings(GetContestStandingsRef ref, int contestID) async {
-  final url =
-      "${_baseURL}contest.standings?contestId=$contestID&asManager=false&from=1&count=50&showUnofficial=true";
+Future<ContestStandings?> getFullContestStandings(
+    GetFullContestStandingsRef ref, int contestID) async {
+  final url = "${_baseURL}contest.standings?contestId=$contestID";
   final response = await http.get(Uri.parse(url));
 
   if (response.statusCode == 200) {
-    final contestStandings = contestStandingsFromJson(response.body);
-    return contestStandings;
+    return compute(contestStandingsFromJson, response.body);
   }
 
   return null;
 }
 
 @riverpod
-//https://codeforces.com/api/contest.standings?contestId=1877&asManager=false&from=1&count=5&showUnofficial=true&handles=qubitt;princemishra01
+Future<ContestStandings?> getContestStandings(GetContestStandingsRef ref, int contestID) async {
+  final standings =
+      await ref.watch(getFullContestStandingsProvider(contestID).future);
+  return standings?.top(50);
+}
+
+@riverpod
 Future<ContestStandings?> getContestStandingsFriends(GetContestStandingsFriendsRef ref,
     String myHandle, String apiKey, String apiSecret, int contestID) async {
+  final fullStandings =
+      ref.watch(getFullContestStandingsProvider(contestID).future);
   String unixTime = (DateTime.now().millisecondsSinceEpoch ~/ 1000).toString();
   int random = 123456;
 
@@ -218,17 +226,8 @@ Future<ContestStandings?> getContestStandingsFriends(GetContestStandingsFriendsR
   if (response.statusCode == 200) {
     List<String> handles = userFriendsListFromJson(response.body).result!;
     if (handles.isNotEmpty) {
-      var url2 =
-          "${_baseURL}contest.standings?contestId=$contestID&asManager=false&showUnofficial=true&handles=$myHandle;";
-
-      final sb = StringBuffer();
-      sb.writeAll(handles, ';');
-      url2 = "$url2${sb.toString()}";
-
-      final response2 = await http.get(Uri.parse(url2));
-      if (response2.statusCode == 200) {
-        return contestStandingsFromJson(response2.body);
-      }
+      final standings = await fullStandings;
+      return standings?.onlyHandles([myHandle, ...handles]);
     }
   }
 

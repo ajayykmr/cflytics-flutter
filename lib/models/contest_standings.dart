@@ -30,6 +30,26 @@ class ContestStandings {
     "status": status,
     "result": result?.toJson(),
   };
+
+  ContestStandings top(int count) => _withRows((rows) => rows.take(count));
+
+  ContestStandings onlyHandles(Iterable<String> handles) {
+    final wanted = handles.map((h) => h.toLowerCase()).toSet();
+    return _withRows((rows) => rows.where((row) =>
+        row.party?.members?.any((m) => wanted.contains(m.handle?.toLowerCase())) ??
+        false));
+  }
+
+  ContestStandings _withRows(
+          Iterable<RanklistRow> Function(List<RanklistRow>) select) =>
+      ContestStandings(
+        status: status,
+        result: Result(
+          contest: result?.contest,
+          problems: result?.problems,
+          rows: select(result?.rows ?? []).toList(),
+        ),
+      );
 }
 
 class Result {
