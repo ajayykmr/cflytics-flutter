@@ -17,6 +17,8 @@ class FriendsListScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final textStyle = Theme.of(context).textTheme;
+    final friendsList =
+        ref.watch(GetFriendsListProvider(handle, apiKey, apiSecret));
     return Column(
       children: [
         Text(
@@ -24,40 +26,19 @@ class FriendsListScreen extends ConsumerWidget {
           style: textStyle.bodyLarge,
         ),
         Expanded(
-            child: Center(
-          child: Text(
-            "Coming Soon...",
-            style: textStyle.labelLarge,
+          child: friendsList.when(
+            data: (data) {
+              if (data == null) {
+                return const Text("NULL value received");
+              }
+              data.sort((a, b) => (b.rating ?? 0).compareTo(a.rating ?? 0));
+              return UsersListWidget(data);
+            },
+            error: (error, stackTrace) => const Center(
+                child: Text(
+                    "Please Try Again\nAlso, please ensure that you entered the correct API keys\n")),
+            loading: () => const Center(child: CircularProgressIndicator()),
           ),
-        )),
-      ],
-    );
-    final friendsList =
-        ref.watch(GetFriendsListProvider(handle, apiKey, apiSecret));
-    return Column(
-      children: [
-        const Text(
-          textAlign: TextAlign.center,
-          "Friends",
-          style: TextStyle(
-            fontSize: 28,
-          ),
-        ),
-        // Divider(
-        //   color: AppColor.primary,
-        // ),
-        friendsList.when(
-          data: (data) {
-            if (data == null) {
-              return const Text("NULL value received");
-            }
-            data.sort((a, b) => b.rating!.compareTo(a.rating!));
-            return UsersListWidget(data);
-          },
-          error: (error, stackTrace) => const Center(
-              child: Text(
-                  "Please Try Again\nAlso, please ensure that you entered the correct API keys\n")),
-          loading: () => const Center(child: CircularProgressIndicator()),
         ),
       ],
     );
@@ -92,7 +73,7 @@ class UserCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final TextTheme textTheme = Theme.of(context).textTheme;
 
-    final Color borderColor = Utils.ratingColor(user.rating!);
+    final Color borderColor = Utils.ratingColor(user.rating ?? 0);
     return InkWell(
       onTap: () {
         showModalBottomSheet(
@@ -187,11 +168,11 @@ class UserCard extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
                           Text(
-                            user.rating.toString(),
+                            user.rating?.toString() ?? "Unrated",
                             style: textTheme.titleSmall,
                           ),
                           Text(
-                            user.rank!.capitalizeFirstLetter(),
+                            (user.rank ?? "").capitalizeFirstLetter(),
                             style: textTheme.bodySmall,
                             textAlign: TextAlign.end,
                             maxLines: 2,

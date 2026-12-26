@@ -96,7 +96,7 @@ class UserDetails extends ConsumerWidget {
                 Text(
                   user.handle!,
                   style: textStyle.titleLarge?.copyWith(
-                    color: Utils.ratingColor(user.rating!),
+                    color: Utils.ratingColor(user.rating ?? 0),
                     fontSize: 28,
                   ),
                 ),
@@ -114,15 +114,15 @@ class UserDetails extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          user.maxRating.toString(),
+                          user.maxRating?.toString() ?? "Unrated",
                           style: textStyle.titleMedium?.copyWith(
-                            color: Utils.ratingColor(user.maxRating!),
+                            color: Utils.ratingColor(user.maxRating ?? 0),
                           ),
                         ),
                         Text(
-                          user.maxRank.toString().capitalizeFirstLetter(),
+                          (user.maxRank ?? "").capitalizeFirstLetter(),
                           style: textStyle.titleMedium?.copyWith(
-                            color: Utils.ratingColor(user.maxRating!),
+                            color: Utils.ratingColor(user.maxRating ?? 0),
                           ),
                         ),
                       ],
@@ -141,13 +141,13 @@ class UserDetails extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          user.rating.toString(),
+                          user.rating?.toString() ?? "Unrated",
                           style: textStyle.titleMedium?.copyWith(
                             color: Utils.ratingColor(user.rating ?? 0),
                           ),
                         ),
                         Text(
-                          user.rank.toString().capitalizeFirstLetter(),
+                          (user.rank ?? "").capitalizeFirstLetter(),
                           style: textStyle.titleMedium?.copyWith(
                             color: Utils.ratingColor(user.rating ?? 0),
                           ),
@@ -223,6 +223,9 @@ class UserDetails extends ConsumerWidget {
                   if (data == null) {
                     return const Center(
                         child: Text("data==null in Rating History"));
+                  }
+                  if (data.isEmpty) {
+                    return const Center(child: Text("No rated contests yet"));
                   }
                   return Padding(
                     padding: const EdgeInsets.only(

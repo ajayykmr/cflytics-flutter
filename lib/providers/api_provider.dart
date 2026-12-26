@@ -106,12 +106,8 @@ Future<List<Submission>?> getUserContestSubmissions(GetUserContestSubmissionsRef
   return null;
 }
 
-@riverpod
-Future<List<User>?> getFriendsList( GetFriendsListRef ref,
-    String handle, String apiKey, String apiSecret) async {
-
-
-  return null;
+// Codeforces returns only the friends of the account that owns the API key.
+Future<List<String>?> _getFriendHandles(String apiKey, String apiSecret) async {
   String unixTime = (DateTime.now().millisecondsSinceEpoch ~/ 1000).toString();
   int random = 123456;
 
@@ -128,25 +124,28 @@ Future<List<User>?> getFriendsList( GetFriendsListRef ref,
 
   final response = await http.get(Uri.parse(url));
 
-  ref.keepAlive();
-
-  // if (response.statusCode == 200) {
-  //   List<String> friendsListString =
-  //       userFriendsListFromJson(response.body).result!;
-  //   if (friendsListString.isNotEmpty) {
-  //     final getUsers = ref.watch(getUsersProvider(friendsListString));
-  //
-  //     return getUsers.when(
-  //       loading: () => null,
-  //       error: (err, stack) => null,
-  //       data: (data) {
-  //         return data;
-  //       },
-  //     );
-  //     // return getUsers(friendsListString);
-  //   }
-  // }
+  if (response.statusCode == 200) {
+    return userFriendsListFromJson(response.body).result;
+  }
   return null;
+}
+
+@riverpod
+Future<List<User>?> getFriendsList(GetFriendsListRef ref,
+    String handle, String apiKey, String apiSecret) async {
+  final friends = await _getFriendHandles(apiKey, apiSecret);
+  if (friends == null) {
+    throw Exception("Codeforces rejected the friends request");
+  }
+
+  final users =
+      await ref.watch(getUsersProvider([handle, ...friends]).future);
+  if (users == null) {
+    throw Exception("Codeforces rejected the user info request");
+  }
+
+  ref.keepAlive();
+  return users;
 }
 
 @riverpod
@@ -207,28 +206,11 @@ Future<ContestStandings?> getContestStandingsFriends(GetContestStandingsFriendsR
     String myHandle, String apiKey, String apiSecret, int contestID) async {
   final fullStandings =
       ref.watch(getFullContestStandingsProvider(contestID).future);
-  String unixTime = (DateTime.now().millisecondsSinceEpoch ~/ 1000).toString();
-  int random = 123456;
+  final handles = await _getFriendHandles(apiKey, apiSecret);
 
-  String convertToHex =
-      "$random/user.friends?apiKey=$apiKey&time=$unixTime#$apiSecret";
-  String convertedHex =
-      sha512.convert(utf8.encode(convertToHex)).toString().toLowerCase();
-
-  String apiSig = "$random$convertedHex";
-  final url = "${_baseURL}user.friends"
-      "?apiKey=$apiKey"
-      "&time=$unixTime"
-      "&apiSig=$apiSig";
-
-  final response = await http.get(Uri.parse(url));
-
-  if (response.statusCode == 200) {
-    List<String> handles = userFriendsListFromJson(response.body).result!;
-    if (handles.isNotEmpty) {
-      final standings = await fullStandings;
-      return standings?.onlyHandles([myHandle, ...handles]);
-    }
+  if (handles != null && handles.isNotEmpty) {
+    final standings = await fullStandings;
+    return standings?.onlyHandles([myHandle, ...handles]);
   }
 
   return null;
