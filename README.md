@@ -2,7 +2,7 @@
 
 An Android and web app for following competitive programming on [Codeforces](https://codeforces.com), built with Flutter. Enter a handle to see its profile, rating history and submissions, and browse contests and the leaderboard.
 
-I built it in college, when I was into competitive programming and couldn't find an app that did this. I shared it with friends as an APK and published it on the Play Store, where it's no longer listed because my developer account was closed for inactivity.
+I built it in college, when I was into competitive programming and couldn't find an app that did this. I shared it with friends as an APK and published it on the Play Store, where it's no longer listed because my developer account was closed for inactivity. I also set up automatic builds with Codemagic, which are no longer active.
 
 <p>
   <img src="screenshots/profile.png" width="32%" alt="Profile with rating graph">
